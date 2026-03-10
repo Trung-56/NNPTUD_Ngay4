@@ -1,13 +1,14 @@
 var express = require('express');
 var router = express.Router();
 let productModel = require('../schemas/products')
+const { default: slugify } = require('slugify');
 
 // READ ALL - Không cần truy vấn database
 router.get('/', function(req, res, next) {
   const products = [
-    { _id: 1, name: 'Laptop', price: 10000000, category: 'Electronics', description: 'High performance laptop' },
-    { _id: 2, name: 'Mouse', price: 200000, category: 'Electronics', description: 'Wireless mouse' },
-    { _id: 3, name: 'Keyboard', price: 500000, category: 'Electronics', description: 'Mechanical keyboard' }
+    { _id: 1, title: 'Laptop Dell', slug: 'laptop-dell', price: 10000000, category: '507f1f77bcf86cd799439011', description: 'High performance laptop' },
+    { _id: 2, title: 'Mouse Logitech', slug: 'mouse-logitech', price: 200000, category: '507f1f77bcf86cd799439011', description: 'Wireless mouse' },
+    { _id: 3, title: 'Keyboard Mechanical', slug: 'keyboard-mechanical', price: 500000, category: '507f1f77bcf86cd799439011', description: 'Mechanical keyboard' }
   ];
   res.send(products);
 });
@@ -33,11 +34,13 @@ router.get('/:id', async function(req, res, next) {
 // CREATE
 router.post('/', async function(req, res, next) {
   try {
+    const defaultCategoryId = '507f1f77bcf86cd799439011';
     let newProduct = new productModel({
-      name: req.body.name,
-      price: req.body.price,
-      category: req.body.category,
-      description: req.body.description,
+      title: req.body.title || req.body.name || 'Product',
+      slug: slugify(req.body.title || req.body.name || 'Product', { lower: true }),
+      price: req.body.price || 0,
+      category: req.body.category || defaultCategoryId,
+      description: req.body.description || '',
       isDeleted: false
     });
     await newProduct.save();
@@ -54,16 +57,18 @@ router.post('/', async function(req, res, next) {
 router.put('/:id', async function(req, res, next) {
   try {
     let id = req.params.id;
-    let result = await productModel.findByIdAndUpdate(
-      id,
-      {
-        name: req.body.name || undefined,
-        price: req.body.price || undefined,
-        category: req.body.category || undefined,
-        description: req.body.description || undefined
-      },
-      { new: true }
-    );
+    let updateData = {};
+    
+    if (req.body.title) {
+      updateData.title = req.body.title;
+      updateData.slug = slugify(req.body.title, { lower: true });
+    }
+    if (req.body.price !== undefined) updateData.price = req.body.price;
+    if (req.body.description) updateData.description = req.body.description;
+    if (req.body.category) updateData.category = req.body.category;
+
+    let result = await productModel.findByIdAndUpdate(id, updateData, { new: true });
+    
     if (result) {
       res.send({
         message: 'Product updated successfully',

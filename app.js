@@ -25,12 +25,17 @@ app.use('/users', usersRouter);
 app.use('/api/v1/products', require('./routes/products'));
 app.use('/api/v1/categories', require('./routes/categories'));
 
-mongoose.connect('mongodb://localhost:27017/NNPTUD-C3');
+mongoose.connect('mongodb+srv://nguyenhuutrung0506_db_user:0u93GOJGmIYfezwN@cluster0.solo5pm.mongodb.net/NNPTUD-C3?retryWrites=true&w=majority').catch(err => {
+  console.log("MongoDB connection error:", err.message);
+});
 mongoose.connection.on('connected',()=>{
-  console.log("connected");
+  console.log("MongoDB Atlas connected successfully!");
 })
 mongoose.connection.on('disconnected',()=>{
-  console.log("disconnected");
+  console.log("MongoDB disconnected");
+})
+mongoose.connection.on('error', (err) => {
+  console.log("MongoDB error:", err.message);
 })
 
 
